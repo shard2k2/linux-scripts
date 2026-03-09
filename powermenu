@@ -1,0 +1,15 @@
+#!/bin/bash
+
+ROFI_THEME="$HOME/.config/rofi/power-menu.rasi"
+
+chosen=$(printf "  Lock\n  Suspend\n  Reboot\n  Shutdown" | rofi \
+    -dmenu \
+    -theme "$ROFI_THEME" \
+    -p "")
+
+case "$chosen" in
+    "  Lock")       hyprlock ;;
+    "  Suspend")    systemctl suspend ;;
+    "  Reboot")     reboot ;;
+    "  Shutdown")   shutdown now ;;
+esac

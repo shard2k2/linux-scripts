@@ -1,0 +1,43 @@
+#!/bin/bash
+
+WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
+CACHE_DIR="$HOME/.cache/wallpaper-picker"
+ROFI_THEME="$HOME/.config/rofi/wallpaper-picker.rasi"
+
+mkdir -p "$CACHE_DIR"
+
+generate_thumbnails() {
+    while IFS= read -r img; do
+        filename=$(basename "$img")
+        thumb="$CACHE_DIR/$filename.thumb.png"
+
+        if [[ ! -f "$thumb" || "$img" -nt "$thumb" ]]; then
+            convert "$img" -thumbnail 640x360^ -gravity center -extent 640x360 "$thumb" 2>/dev/null \
+            || cp "$img" "$thumb"
+        fi
+
+        echo -en "$img\0icon\x1f$thumb\n"
+    done < <(find "$WALLPAPER_DIR" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.gif" \))
+}
+
+chosen=$(generate_thumbnails | rofi \
+    -dmenu \
+    -theme "$ROFI_THEME" \
+    -show-icons \
+    -no-custom \
+    -p "")
+
+if [[ -n "$chosen" ]]; then
+    pkill hyprpaper 2>/dev/null
+
+    cat > "$HOME/.config/hypr/hyprpaper.conf" << EOF
+wallpaper {
+	monitor = eDP-1
+	path = $chosen
+}
+splash = false
+EOF
+
+    hyprpaper & disown
+    echo "$chosen" > "$HOME/.cache/current-wallpaper"
+fi

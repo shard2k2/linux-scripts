@@ -1,0 +1,35 @@
+#!/bin/bash
+
+PIDFILE="/tmp/gsr.pid"
+TIMEFILE="/tmp/gsr.time"
+
+case "$1" in
+  toggle)
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat $PIDFILE)" 2>/dev/null; then
+      # Stop recording
+      kill -SIGINT "$(cat $PIDFILE)"
+      rm -f "$PIDFILE" "$TIMEFILE"
+    else
+      # Start recording
+      OUTFILE=~/Videos/Recordings/$(date +"%Y-%m-%d_%H-%M-%S").mp4
+      mkdir -p ~/Videos/Recordings
+      gpu-screen-recorder -w eDP-1 -f 60 -k av1 -q ultra -o "$OUTFILE" &
+      echo $! > "$PIDFILE"
+      date +%s > "$TIMEFILE"
+    fi
+    ;;
+
+  status)
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat $PIDFILE)" 2>/dev/null; then
+      START=$(cat "$TIMEFILE")
+      NOW=$(date +%s)
+      ELAPSED=$(( NOW - START ))
+      H=$(( ELAPSED / 3600 ))
+      M=$(( (ELAPSED % 3600) / 60 ))
+      S=$(( ELAPSED % 60 ))
+      printf '{"text": "⏺ %02d:%02d:%02d", "class": "recording", "tooltip": "Recording — click to stop"}\n' $H $M $S
+    else
+      printf '{"text": "⏺", "class": "idle", "tooltip": "Click to start recording"}\n'
+    fi
+    ;;
+esac

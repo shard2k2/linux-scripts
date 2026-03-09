@@ -1,0 +1,124 @@
+#!/bin/bash
+
+# ============================================================
+#  Dotfiles Backup Script for Arch Linux + Hyprland
+#  GitHub: git@github.com:shard2k2/dot-files.git
+#  Usage: ./backup-dotfiles.sh
+# ============================================================
+
+# --- CONFIGURATION ---
+REPO_DIR="$HOME/dot-files"
+GITHUB_REPO="git@github.com:shard2k2/dot-files.git"
+
+# --- COLORS ---
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+CYAN='\033[0;36m'
+NC='\033[0m'
+
+log()    { echo -e "${CYAN}[INFO]${NC} $1"; }
+success(){ echo -e "${GREEN}[OK]${NC} $1"; }
+warn()   { echo -e "${YELLOW}[WARN]${NC} $1"; }
+error()  { echo -e "${RED}[ERROR]${NC} $1"; exit 1; }
+
+# --- STEP 1: Init repo if it doesn't exist locally ---
+if [ ! -d "$REPO_DIR/.git" ]; then
+    log "Cloning repo from GitHub..."
+    git clone "$GITHUB_REPO" "$REPO_DIR" || error "Failed to clone repo. Check your SSH key and repo name."
+    success "Repo cloned to $REPO_DIR"
+fi
+
+cd "$REPO_DIR" || error "Failed to enter $REPO_DIR"
+
+# --- STEP 2: Copy files into repo ---
+log "Copying dotfiles into repo..."
+
+# ~/.bashrc
+if [ -f "$HOME/.bashrc" ]; then
+    cp "$HOME/.bashrc" "$REPO_DIR/.bashrc"
+    success "Copied ~/.bashrc"
+else
+    warn "~/.bashrc not found, skipping."
+fi
+
+# ~/.local/bin/ (all scripts)
+if [ -d "$HOME/.local/bin" ]; then
+    mkdir -p "$REPO_DIR/local/bin"
+    cp -r "$HOME/.local/bin/." "$REPO_DIR/local/bin/"
+    success "Copied ~/.local/bin/"
+else
+    warn "~/.local/bin not found, skipping."
+fi
+
+# ~/.config/dunst
+if [ -d "$HOME/.config/dunst" ]; then
+    mkdir -p "$REPO_DIR/config/dunst"
+    cp -r "$HOME/.config/dunst/." "$REPO_DIR/config/dunst/"
+    success "Copied ~/.config/dunst/"
+else
+    warn "~/.config/dunst not found, skipping."
+fi
+
+# ~/.config/hypr
+if [ -d "$HOME/.config/hypr" ]; then
+    mkdir -p "$REPO_DIR/config/hypr"
+    cp -r "$HOME/.config/hypr/." "$REPO_DIR/config/hypr/"
+    success "Copied ~/.config/hypr/"
+else
+    warn "~/.config/hypr not found, skipping."
+fi
+
+# ~/.config/kitty
+if [ -d "$HOME/.config/kitty" ]; then
+    mkdir -p "$REPO_DIR/config/kitty"
+    cp -r "$HOME/.config/kitty/." "$REPO_DIR/config/kitty/"
+    success "Copied ~/.config/kitty/"
+else
+    warn "~/.config/kitty not found, skipping."
+fi
+
+# ~/.config/rofi
+if [ -d "$HOME/.config/rofi" ]; then
+    mkdir -p "$REPO_DIR/config/rofi"
+    cp -r "$HOME/.config/rofi/." "$REPO_DIR/config/rofi/"
+    success "Copied ~/.config/rofi/"
+else
+    warn "~/.config/rofi not found, skipping."
+fi
+
+# ~/.config/starship.toml
+if [ -f "$HOME/.config/starship.toml" ]; then
+    mkdir -p "$REPO_DIR/config"
+    cp "$HOME/.config/starship.toml" "$REPO_DIR/config/starship.toml"
+    success "Copied ~/.config/starship.toml"
+else
+    warn "~/.config/starship.toml not found, skipping."
+fi
+
+# ~/.config/waybar
+if [ -d "$HOME/.config/waybar" ]; then
+    mkdir -p "$REPO_DIR/config/waybar"
+    cp -r "$HOME/.config/waybar/." "$REPO_DIR/config/waybar/"
+    success "Copied ~/.config/waybar/"
+else
+    warn "~/.config/waybar not found, skipping."
+fi
+
+# --- STEP 3: Commit and push ---
+git add -A
+
+if git diff --cached --quiet; then
+    warn "No changes detected. Everything is already up to date."
+else
+    TIMESTAMP=$(date "+%Y-%m-%d %H:%M:%S")
+    git commit -m "backup: $TIMESTAMP"
+    success "Committed changes."
+
+    log "Pushing to GitHub..."
+    git push origin main
+    success "Pushed to GitHub!"
+fi
+
+echo ""
+echo -e "${GREEN}✔ Backup complete!${NC} → https://github.com/shard2k2/dot-files"
